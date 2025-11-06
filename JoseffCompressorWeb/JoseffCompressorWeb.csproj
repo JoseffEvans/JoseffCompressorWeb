@@ -1,0 +1,30 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <Target Name="NpmInstall" BeforeTargets="ResolveStaticWebAssetsInputs">
+    <Exec Command="npm install" Condition="!Exists('node_modules')" />
+  </Target>
+
+  <Target Name="CompileTypeScript" BeforeTargets="ResolveStaticWebAssetsInputs" DependsOnTargets="NpmInstall">
+    <Exec Command="npx tsc" />
+  </Target>
+
+  <Target Name="CleanTypeScript" AfterTargets="CoreClean">
+    <ItemGroup>
+      <TypeScriptOutput Include="wwwroot\js\**\*" />
+    </ItemGroup>
+    <Delete Files="@(TypeScriptOutput)" />
+  </Target>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FfmpegWrapper\FfmpegWrapper.csproj" />
+    <ProjectReference Include="..\Models\Models.csproj" />
+    <ProjectReference Include="..\Settings\Settings.csproj" />
+  </ItemGroup>
+
+</Project>

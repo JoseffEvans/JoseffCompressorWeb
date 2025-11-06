@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Joseff Compressor</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="row">
+        <div class="col" style="width: 66%;">
+            <video controls style="width: 100%;">
+                <source id="videoSource" src="" type="video/mp4">
+            </video>
+            <input id="fromRange" type="range"/>
+            <input id="toRange" type="range"/>
+            <div id="selectedTimes"></div>
+        </div>
+        <div class="col" style="width: 33%;">
+            <div id="app"></div>
+            <input id="fileUri" title="File:" type="text"/>
+            <div class="row">
+                <button id="next">Next</button>
+                <button id="prev">Prev</button>
+            </div>
+            <div style="margin-top:6px">BitRate (MB):</div>
+            <div class="row">
+                <input id="bitrateInput" type="number" style="width: 40px;"/>
+                <input id="bitrateSlider" type="range" min="0.2" max="6" value="2"/>
+            </div>
+        </div>
+        <div id="queue">
+
+        </div>
+    </div>
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
