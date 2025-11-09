@@ -5,4 +5,5 @@ export class QueueItem{
     fileName!: string
     to!: string
     from!: string
+    error?: string
 }

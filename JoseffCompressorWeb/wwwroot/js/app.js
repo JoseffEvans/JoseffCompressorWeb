@@ -7,7 +7,10 @@ video.addEventListener('loadedmetadata', () => {
     fromRange.value = `0`;
     toRange.max = `${video.duration}`;
     toRange.value = `${video.duration}`;
+    widthInput.value = String(video.videoWidth);
+    setWidthMultipleText();
     updateSelectedTimes();
+    updateEstimate();
 });
 var fileUriInput = document.getElementById("fileUri");
 fileUriInput.addEventListener("change", updateVideo);
@@ -24,16 +27,32 @@ bitrateSlider.addEventListener("input", () => {
 bitrateInput.addEventListener("input", () => {
     bitrateSlider.value = bitrateInput.value;
 });
+bitrateInput.addEventListener("input", updateEstimate);
 bitrateInput.value = "2";
 var fromRange = document.getElementById('fromRange');
 var toRange = document.getElementById('toRange');
 fromRange.addEventListener("input", () => {
+    video.currentTime = Number(fromRange.value);
     updateSelectedTimes();
 });
 toRange.addEventListener("input", () => {
+    video.currentTime = Number(toRange.value);
     updateSelectedTimes();
 });
+fromRange.addEventListener("input", updateEstimate);
+toRange.addEventListener("input", updateEstimate);
 var selectedTimes = document.getElementById('selectedTimes');
+var widthInput = document.getElementById('widthInput');
+var outNameInput = document.getElementById('outNameInput');
+var execButton = document.getElementById('execButton');
+execButton.addEventListener("click", sendTrimRequest);
+var filesizeOutput = document.getElementById('filesizeOutput');
+var width1 = document.getElementById('width1');
+var width2 = document.getElementById('width2');
+var width3 = document.getElementById('width3');
+width1.addEventListener('click', () => setWidthDiv(1));
+width2.addEventListener('click', () => setWidthDiv(2));
+width3.addEventListener('click', () => setWidthDiv(4));
 setInterval(getQueue, 1000);
 function doThing() {
     var app = document.getElementById("app");
@@ -72,19 +91,31 @@ async function sendTrimRequest() {
         },
         body: JSON.stringify({
             filePath: currentFilePath,
-            outName: "", // TODO Implement,
+            outName: outNameInput.value,
             bitRateMB: Number(bitrateInput.value),
             fromSeconds: Math.floor(Number(fromRange.value)),
             toSeconds: Math.floor(Number(toRange.value)),
-            widthPx: -1 // TODO implement
+            widthPx: Number(widthInput.value)
         })
     })).json();
 }
+function getStatusColor(status) {
+    return status == 'NotStarted'
+        ? 'white'
+        : status == 'Started'
+            ? 'yellow'
+            : status == 'Complete'
+                ? 'green'
+                : status == 'Error'
+                    ? 'red'
+                    : 'grey';
+}
 function renderQueue(queue) {
     queueDiv.innerHTML = queue.map(q => `
-        <div class="queue-item">
+        <div class="queue-item" style="color: ${getStatusColor(q.status)}">
             ${q.outName}
             ${q.from} - ${q.to}
+            ${q.error}
         </div>
     `).join("\n");
 }
@@ -95,6 +126,31 @@ function formatTime(seconds) {
 }
 function updateSelectedTimes() {
     selectedTimes.innerText = `${formatTime(Number(fromRange.value))}-${formatTime(Number(toRange.value))}`;
+}
+function updateEstimate() {
+    var size = estimateFileSizeMb(Number(toRange.value) - Number(fromRange.value), video.videoWidth, Number(bitrateInput.value));
+    filesizeOutput.innerText = `Estimate: ${size.toFixed(2)}MB`;
+}
+function estimateFileSizeMb(durationSeconds, width, bitrate) {
+    return (((bitrate * durationSeconds) / 8) * estimateEfficiency(width)) * 1.15;
+}
+function estimateEfficiency(width) {
+    if (width <= 1280)
+        return 0.85;
+    if (width <= 1920)
+        return 0.90;
+    if (width <= 2560)
+        return 0.95;
+    return 1;
+}
+function setWidthMultipleText() {
+    width1.innerText = String(video.videoWidth);
+    width2.innerText = String(video.videoWidth / 2);
+    width3.innerText = String(video.videoWidth / 4);
+}
+function setWidthDiv(div) {
+    widthInput.value = String(Math.floor(video.videoWidth / div));
+    updateEstimate();
 }
 doThing();
 export {};

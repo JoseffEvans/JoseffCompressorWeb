@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FfmpegWrapper;
 using Microsoft.AspNetCore.Mvc;
 using Models.Requests;
@@ -13,11 +14,15 @@ namespace JoseffCompressorWeb.Endpoints {
                     q.TrimRequest.OutName,
                     q.TrimRequest.FilePath,
                     q.TrimRequest.To,
-                    q.TrimRequest.From
+                    q.TrimRequest.From,
+                    q.Error
                 }));
             });
 
             app.MapPost("/api/addQueue", ([FromBody] TrimRequestRequest req, IFfmpegQueue queue) => {
+                Console.WriteLine($"New trim request: {JsonSerializer.Serialize(req, new JsonSerializerOptions {
+                    WriteIndented = true
+                })}");
                 return Results.Ok(new {
                     Id = queue.Add(req.ToTrimRequest())
                 });

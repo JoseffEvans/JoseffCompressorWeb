@@ -1,11 +1,11 @@
-﻿namespace FfmpegWrapper {
+namespace FfmpegWrapper {
     public class FileSizeEstimates {
 
         public static double EstimateFileSize(
             int durationSeconds,
             int width,
             int bitrate
-        ) => ((bitrate * durationSeconds) / 8) * Efficiency(width);
+        ) => (((bitrate * durationSeconds) / 8) * Efficiency(width)) * 1.1;
 
         static double Efficiency(int res) =>
             res switch {

@@ -5,4 +5,5 @@ export class QueueItem {
     fileName;
     to;
     from;
+    error;
 }

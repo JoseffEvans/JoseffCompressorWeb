@@ -1,12 +1,15 @@
 using Models;
 using Settings;
 using System.Diagnostics;
+using System.Text.Json;
+using System;
+using System.IO;
 
 namespace FfmpegWrapper {
     public class FfmpegExecutor : IFfmpegExecutor {
 
-        public List<Action<FfmpegConsoleOutput>> ConsoleOutputHandlers { get; set; } = [];
-        public List<Action<FfmpegCompleteEvent>> ExecCompleteHandlers { get; set; } = [];
+        public List<Action<FfmpegConsoleOutput>> ConsoleOutputHandlers { get; set; } = new List<Action<FfmpegConsoleOutput>>();
+        public List<Action<FfmpegCompleteEvent>> ExecCompleteHandlers { get; set; } = new List<Action<FfmpegCompleteEvent>>();
         private readonly object _outputLock = new();
         private readonly object _completeLock = new();
 
@@ -20,11 +23,20 @@ namespace FfmpegWrapper {
             Task.Run(() => {
                 try {
                     var args = GetTrimArguments(request);
+
+                    var exePath = Path.IsPathRooted(Settings.FfmpegPath)
+                        ? Path.GetFullPath(Path.Combine(Settings.FfmpegPath, Settings.FfmpegExe))
+                        : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, Settings.FfmpegPath, Settings.FfmpegExe));
+
+                    Console.WriteLine($"Executing ffmpeg: {JsonSerializer.Serialize(new {
+                        ExePath = exePath,
+                        Args = args
+                    }, new JsonSerializerOptions{ WriteIndented = true } )}");
+
                     using var process = new Process {
-                        StartInfo = new ProcessStartInfo(
-                            Settings.FfmpegPath,
-                            args
-                        ) {
+                        StartInfo = new ProcessStartInfo {
+                            FileName = exePath,
+                            Arguments = args,
                             UseShellExecute = false,
                             RedirectStandardOutput = true,
                             RedirectStandardError = true,
@@ -74,7 +86,7 @@ namespace FfmpegWrapper {
                     var completeEvent = new FfmpegCompleteEvent {
                         Id = id,
                         StatusCode = process.ExitCode,
-                        ThrewException = false
+                        ThrewException = false || process.ExitCode < 0
                     };
 
                     lock(_completeLock)
@@ -96,18 +108,34 @@ namespace FfmpegWrapper {
         }
 
         public string GetTrimArguments(TrimRequest request) {
-            return $"""
-                    -i "{request.FilePath}"
-                    -ss {request.From:hh\:mm\:ss}
-                    -to {request.To:hh\:mm\:ss}
-                    -vf scale={request.WidthPx}:-1
-                    -c:v hevc_amf 
-                    -b:v "{request.BitRateMB}M" 
-                    -quality quality 
-                    -c:a aac 
-                    -b:a 192k 
-                    "{request.OutName}"
-                """;
+            // Build a single-line argument string (no newlines / indentation).
+            var parts = new List<string> {
+                "-y",
+                "-i", $"\"{request.FilePath}\"",
+                "-ss", request.From.ToString(@"hh\:mm\:ss"),
+                "-to", request.To.ToString(@"hh\:mm\:ss"),
+                "-vf", $"scale={request.WidthPx}:-1",
+                "-c:v", "hevc_amf",
+                "-b:v", $"{request.BitRateMB}M",
+                "-quality", "quality",
+                "-c:a", "aac",
+                "-b:a", "192k",
+                $"\"{GetFileName(request)}\""
+            };
+
+            return string.Join(' ', parts);
+        }
+
+        string GetFileName(TrimRequest req) {
+            var dir = Path.GetDirectoryName(req.FilePath);
+
+            var filename = string.IsNullOrWhiteSpace(req.OutName)
+                ? $"{Path.GetFileNameWithoutExtension(req.FilePath)}-output.{Path.GetExtension(req.FilePath)}"
+                : req.OutName.Contains('.')
+                ? req.OutName
+                : $"{req.OutName}.mp4";
+
+            return Path.Join(dir, filename);
         }
     }
 }

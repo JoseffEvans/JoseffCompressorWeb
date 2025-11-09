@@ -49,22 +49,25 @@ namespace FfmpegWrapper
                 .FirstOrDefault();
 
         void Complete(FfmpegCompleteEvent e) {
-            Queue.Where(item => item.Id == e.Id)
-                .First()
-                .Status = QueueStatus.Complete;
+            var item = Queue.Where(item => item.Id == e.Id)
+                .First();
+            item.Status = !e.ThrewException ? QueueStatus.Complete : QueueStatus.Error;
+            if (e.ThrewException) item.Error = e.Exception?.Message ?? "";
             StartNext();
         }
 
         public enum QueueStatus {
             NotStarted,
             Started,
-            Complete
+            Complete,
+            Error
         }
 
         public class QueueItem {
             public required int Id { get; set; }
             public required TrimRequest TrimRequest { get; set; }
             public required QueueStatus Status {get; set;}
+            public string Error { get; set; } = "";
         }
     }
 }

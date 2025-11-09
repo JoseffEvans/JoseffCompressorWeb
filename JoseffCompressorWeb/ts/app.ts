@@ -15,7 +15,11 @@ video.addEventListener('loadedmetadata', () => {
     toRange.max = `${video.duration}`;
     toRange.value = `${video.duration}`;
 
+    widthInput.value = String(video.videoWidth);
+
+    setWidthMultipleText();
     updateSelectedTimes();
+    updateEstimate();
 });
 
 var fileUriInput = document.getElementById("fileUri") as HTMLInputElement
@@ -40,20 +44,45 @@ bitrateInput.addEventListener("input", () => {
     bitrateSlider.value = bitrateInput.value;
 });
 
+bitrateInput.addEventListener("input", updateEstimate);
+
 bitrateInput.value = "2";
 
 var fromRange = document.getElementById('fromRange') as HTMLInputElement;
 var toRange = document.getElementById('toRange') as HTMLInputElement;
 
 fromRange.addEventListener("input", () => {
+    video.currentTime = Number(fromRange.value);
     updateSelectedTimes();
 });
 
 toRange.addEventListener("input", () => {
+    video.currentTime = Number(toRange.value);
     updateSelectedTimes();
 });
 
+fromRange.addEventListener("input", updateEstimate);
+toRange.addEventListener("input", updateEstimate);
+
 var selectedTimes = document.getElementById('selectedTimes') as HTMLDivElement;
+
+var widthInput = document.getElementById('widthInput') as HTMLInputElement;
+
+var outNameInput = document.getElementById('outNameInput') as HTMLInputElement;
+
+var execButton = document.getElementById('execButton') as HTMLButtonElement;
+
+execButton.addEventListener("click", sendTrimRequest);
+
+var filesizeOutput = document.getElementById('filesizeOutput') as HTMLDivElement;
+
+var width1 = document.getElementById('width1') as HTMLButtonElement;
+var width2 = document.getElementById('width2') as HTMLButtonElement;
+var width3 = document.getElementById('width3') as HTMLButtonElement;
+
+width1.addEventListener('click', () => setWidthDiv(1));
+width2.addEventListener('click', () => setWidthDiv(2));
+width3.addEventListener('click', () => setWidthDiv(4));
 
 setInterval(getQueue, 1000);
 
@@ -108,23 +137,36 @@ async function sendTrimRequest(){
             },
             body: JSON.stringify({
                 filePath: currentFilePath,
-                outName: "", // TODO Implement,
+                outName: outNameInput.value,
                 bitRateMB: Number(bitrateInput.value),
                 fromSeconds: Math.floor(Number(fromRange.value)),
                 toSeconds: Math.floor(Number(toRange.value)),
-                widthPx: -1 // TODO implement
+                widthPx: Number(widthInput.value)
             } as TrimRequest)
         }
     )).json();
 }
 
+function getStatusColor(status: string){
+    return status == 'NotStarted'
+        ? 'white'
+        : status == 'Started'
+        ? 'yellow'
+        : status == 'Complete'
+        ? 'green'
+        : status == 'Error'
+        ? 'red'
+        : 'grey';
+}
+
 function renderQueue(queue: QueueItem[]) {
     queueDiv.innerHTML = queue.map(q => `
-        <div class="queue-item">
+        <div class="queue-item" style="color: ${getStatusColor(q.status)}">
             ${q.outName}
             ${q.from} - ${q.to}
+            ${q.error}
         </div>
-    `).join("\n");
+    `).join("\n"); 
 }
 
 function formatTime(seconds: number) : string{
@@ -138,6 +180,41 @@ function updateSelectedTimes(){
     selectedTimes.innerText = `${formatTime(Number(fromRange.value))}-${formatTime(Number(toRange.value))}`;
 }
 
+function updateEstimate(){
+    var size = estimateFileSizeMb(
+        Number(toRange.value) - Number(fromRange.value),
+        video.videoWidth,
+        Number(bitrateInput.value)
+    );
+
+    filesizeOutput.innerText = `Estimate: ${size.toFixed(2)}MB`;
+}
+
+function estimateFileSizeMb(
+    durationSeconds: number,
+    width: number,
+    bitrate: number
+){
+    return (((bitrate * durationSeconds) / 8) * estimateEfficiency(width)) * 1.15
+}
+
+function estimateEfficiency(width: number): number{
+    if(width <= 1280) return 0.85;
+    if(width <= 1920) return 0.90;
+    if(width <= 2560) return 0.95;
+    return 1;
+}
+
+function setWidthMultipleText(){
+    width1.innerText = String(video.videoWidth);
+    width2.innerText = String(video.videoWidth / 2);
+    width3.innerText = String(video.videoWidth / 4);
+}
+
+function setWidthDiv(div: number){
+    widthInput.value = String(Math.floor(video.videoWidth / div));
+    updateEstimate();
+}
 
 
 doThing();

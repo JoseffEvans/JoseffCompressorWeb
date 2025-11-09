@@ -23,11 +23,22 @@
                 <button id="next">Next</button>
                 <button id="prev">Prev</button>
             </div>
-            <div style="margin-top:6px">BitRate (MB):</div>
+            <div style="margin-top:6px">File Name:</div>
+            <input id="outNameInput" type="text" />
+            <div style="margin-top:6px">Bit Rate (MB):</div>
             <div class="row">
                 <input id="bitrateInput" type="number" style="width: 40px;"/>
                 <input id="bitrateSlider" type="range" min="0.2" max="6" value="2"/>
             </div>
+            <div style="margin-top:6px">Width (PX):</div>
+            <input id="widthInput" type="number"/>
+            <div class="row">
+                <button id="width1">1920</button>
+                <button id="width2">960</button>
+                <button id="width3">480</button>
+            </div>
+            <button id="execButton" style="margin-top: 6px;">execute</button>
+            <div id="filesizeOutput">Estimated File Size:</div>
         </div>
         <div id="queue">
 

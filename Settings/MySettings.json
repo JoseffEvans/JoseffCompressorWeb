@@ -3,5 +3,6 @@
   "FfmpegExe": "ffmpeg.exe",
   "NFfmpegInstances": 3,
   "MiddleMouseAddTimeSeconds": 30,
-  "SkipSeconds":  5.0
+  "SkipSeconds": 5.0,
+  "SavedDirs": []
 }

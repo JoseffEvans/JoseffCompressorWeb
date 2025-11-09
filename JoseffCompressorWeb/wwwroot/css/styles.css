@@ -41,3 +41,12 @@ footer {
     display: flex;
     flex-direction: column;
 }
+
+video::-webkit-media-controls {
+    opacity: 1 !important;
+}
+
+video::-webkit-media-controls-panel {
+    display: flex !important;
+    opacity: 1 !important;
+}
