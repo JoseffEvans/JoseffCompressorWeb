@@ -10,8 +10,6 @@ namespace FfmpegWrapper {
 
         public List<Action<FfmpegConsoleOutput>> ConsoleOutputHandlers { get; set; } = new List<Action<FfmpegConsoleOutput>>();
         public List<Action<FfmpegCompleteEvent>> ExecCompleteHandlers { get; set; } = new List<Action<FfmpegCompleteEvent>>();
-        private readonly object _outputLock = new();
-        private readonly object _completeLock = new();
 
         AppSettings Settings { get; set; }
 
@@ -52,7 +50,7 @@ namespace FfmpegWrapper {
                                 Text = e.Data
                             };
 
-                            lock (_outputLock) 
+                            lock (ConsoleOutputHandlers) 
                                 foreach (var handler in ConsoleOutputHandlers)
                                     handler(output);
                         }
@@ -66,7 +64,7 @@ namespace FfmpegWrapper {
                                 Text = e.Data
                             };
 
-                            lock(_outputLock)
+                            lock(ConsoleOutputHandlers)
                                 foreach (var handler in ConsoleOutputHandlers) 
                                     handler(output);
                         }
@@ -89,7 +87,7 @@ namespace FfmpegWrapper {
                         ThrewException = false || process.ExitCode < 0
                     };
 
-                    lock(_completeLock)
+                    lock(ExecCompleteHandlers)
                         foreach (var handler in ExecCompleteHandlers)
                             handler(completeEvent);
 
@@ -100,7 +98,7 @@ namespace FfmpegWrapper {
                         ThrewException = true,
                         Exception = ex
                     };
-                    lock (_completeLock)
+                    lock (ExecCompleteHandlers)
                         foreach (var handler in ExecCompleteHandlers)
                             handler(completeEvent);
                 }
@@ -108,7 +106,6 @@ namespace FfmpegWrapper {
         }
 
         public string GetTrimArguments(TrimRequest request) {
-            // Build a single-line argument string (no newlines / indentation).
             var parts = new List<string> {
                 "-y",
                 "-i", $"\"{request.FilePath}\"",

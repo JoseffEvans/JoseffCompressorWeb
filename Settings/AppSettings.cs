@@ -18,7 +18,7 @@ namespace Settings {
             Instance ??= new ConfigurationBuilder()
                 .AddJsonFile("MySettings.json")
                 .Build()
-                .Get<AppSettings>() ?? throw new Exception("Failed to genereate settings from AppSettings.json");
+                .Get<AppSettings>() ?? throw new Exception("Failed to generate settings from AppSettings.json");
 
             return Instance;
         }
