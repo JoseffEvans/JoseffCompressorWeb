@@ -53,6 +53,9 @@ var width3 = document.getElementById('width3');
 width1.addEventListener('click', () => setWidthDiv(1));
 width2.addEventListener('click', () => setWidthDiv(2));
 width3.addEventListener('click', () => setWidthDiv(4));
+var slowmo1 = document.getElementById("slowmo1");
+var slowmo2 = document.getElementById("slowmo2");
+var slowmo4 = document.getElementById("slowmo4");
 setInterval(getQueue, 1000);
 function doThing() {
     var app = document.getElementById("app");
@@ -95,7 +98,8 @@ async function sendTrimRequest() {
             bitRateMB: Number(bitrateInput.value),
             fromSeconds: Math.floor(Number(fromRange.value)),
             toSeconds: Math.floor(Number(toRange.value)),
-            widthPx: Number(widthInput.value)
+            widthPx: Number(widthInput.value),
+            slowMotion: getSlowmoValue()
         })
     })).json();
 }
@@ -151,6 +155,10 @@ function setWidthMultipleText() {
 function setWidthDiv(div) {
     widthInput.value = String(Math.floor(video.videoWidth / div));
     updateEstimate();
+}
+function getSlowmoValue() {
+    const checked = document.querySelector('input[name="slowmo"]:checked');
+    return parseInt(checked.value);
 }
 doThing();
 export {};

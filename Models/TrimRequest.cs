@@ -8,5 +8,6 @@ namespace Models
         public required TimeSpan To { get; set; }
         public required double BitRateMB { get; set; }
         public required int WidthPx { get; set; }
+        public int SlowMotion { get; set; } = 0;
     }
 }

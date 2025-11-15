@@ -6,6 +6,7 @@ namespace Models.Requests {
         public required int ToSeconds { get; set; }
         public required double BitRateMB { get; set; }
         public required int WidthPx { get; set; }
+        public required int SlowMotion { get; set; }
 
         public TrimRequest ToTrimRequest() => new TrimRequest {
             FilePath = FilePath,
@@ -13,7 +14,8 @@ namespace Models.Requests {
             From = TimeSpan.FromSeconds(FromSeconds),
             To = TimeSpan.FromSeconds(ToSeconds),
             BitRateMB = BitRateMB,
-            WidthPx = WidthPx
+            WidthPx = WidthPx,
+            SlowMotion = SlowMotion
         };
     }
 }

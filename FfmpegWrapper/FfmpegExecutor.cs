@@ -109,18 +109,41 @@ namespace FfmpegWrapper {
             var parts = new List<string> {
                 "-y",
                 "-i", $"\"{request.FilePath}\"",
-                "-ss", request.From.ToString(@"hh\:mm\:ss"),
-                "-to", request.To.ToString(@"hh\:mm\:ss"),
-                "-vf", $"scale={request.WidthPx}:-1",
+                "-ss", (request.From * request.SlowMotion).ToString(@"hh\:mm\:ss"),
+                "-to", (request.To * request.SlowMotion).ToString(@"hh\:mm\:ss"),
+                "-vf", GetVideoFilters(request),
                 "-c:v", "hevc_amf",
                 "-b:v", $"{request.BitRateMB}M",
                 "-quality", "quality",
                 "-c:a", "aac",
                 "-b:a", "192k",
-                $"\"{GetFileName(request)}\""
             };
 
+            var audioFilters = GetAudioFilters(request);
+            if (audioFilters != null)
+                parts.AddRange("-filter:a", audioFilters);
+
+            parts.Add($"\"{GetFileName(request)}\"");
+
             return string.Join(' ', parts);
+        }
+
+        string GetVideoFilters(TrimRequest request) {
+            var vf = $"scale={request.WidthPx}:-1";
+            if(request.SlowMotion > 1) {
+                vf += $",setpts={request.SlowMotion}*PTS";
+            }
+            return vf;
+        }
+
+        string? GetAudioFilters(TrimRequest request) {
+            return request.SlowMotion switch {
+                <= 1 => null,
+                2 => "atempo=0.5",
+                4 => "atempo=0.5,atempo=0.5",
+                _ => throw new NotImplementedException(
+                    $"Slow motion must be set to 1, 2 or 4. Requested {request.SlowMotion} not valid.")
+            };
         }
 
         string GetFileName(TrimRequest req) {
